@@ -1,11 +1,8 @@
 #import libraries
+import math
 from ursina import *
 from ursina.prefabs.first_person_controller import FirstPersonController
-from perlin_noise import PerlinNoise
 import random
-
-
-noise = PerlinNoise(octaves=3, seed=random.randint(1, 9999))
 
 #create an instance of the ursina app
 app = Ursina()
@@ -27,7 +24,8 @@ textures = {
   "dirt": load_texture("assets/textures/groundMud.png"),
   "stone": load_texture("assets/textures/wallStone.png"),
   "bedrock": load_texture("assets/textures/stone07.png"),
-  "barrier": load_texture("assets/textures/barrier01.png")
+  "barrier": load_texture("assets/textures/barrier01.png"),
+  "water": load_texture("assets/textures/water.png")
 }
 
 models = {
@@ -66,17 +64,7 @@ mini_item = Entity(
 min_height = -10
 for x in range(-10, 10):
   for z in range(-10, 10):
-    height = noise([x * 0.02, z * 0.02])
-    height = math.floor(height * 7.5)
-    for y in range(height, min_height - 1, -1):
-      if y == min_height:
-        block = Block((x, y + min_height, z), "bedrock")
-      elif y == height:
-        block = Block((x, y + min_height, z), "grass")
-      elif height - y > 2:
-        block = Block((x, y + min_height, z), "stone")
-      else:
-        block = Block((x, y + min_height, z), "dirt")
+    Block((x, min_height, z), "bedrock")
 
 def input(key):
   global selected_item
@@ -96,13 +84,33 @@ def input(key):
     else:
       if not mouse.hovered_entity.item_type == "bedrock" and not mouse.hovered_entity.item_type == "barrier":
         selected_item = mouse.hovered_entity.item_type
+
   #delete block
   if key == "left mouse down" and mouse.hovered_entity:
-    if cb == "1":
+    if cb == "1" or dev_mode:
        destroy(mouse.hovered_entity)
     else:
-      if not mouse.hovered_entity.item_type == "bedrock" and not mouse.hovered_entity.item_type == "barrier":
-         destroy(mouse.hovered_entity)
+        if not mouse.hovered_entity.item_type == "bedrock" and not mouse.hovered_entity.item_type == "barrier":
+          destroy(mouse.hovered_entity)
+
+  if key == "scroll down":
+    # Cycle to the next item
+    item_keys = ["grass", "dirt", "stone", "poppy", "water"]
+    if dev_mode:
+      item_keys += ["barrier", "bedrock"]
+    current_index = item_keys.index(selected_item) if selected_item in item_keys else 0
+    selected_item = item_keys[(current_index + 1) % len(item_keys)]
+
+  if key == "scroll up":
+    # Cycle to the previous item
+    item_keys = ["grass", "dirt", "stone", "poppy", "water"]
+    if dev_mode:
+      item_keys += ["barrier", "bedrock"]
+    current_index = item_keys.index(selected_item) if selected_item in item_keys else 0
+    selected_item = item_keys[(current_index - 1) % len(item_keys)]
+
+  if key == "escape":
+    quit()
         
   #change item type
   if key == "1":
